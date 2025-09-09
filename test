@@ -1,0 +1,48 @@
+import pytest
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+
+# Конфигурация: URL тестируемого сайта и ожидаемые элементы в футере
+BASE_URL = "https://only.digital/"
+FOOTER_SELECTOR = "footer"  # Селектор для футера
+EXPECTED_FOOTER_LINKS = ["О нас", "Услуги", "Кейсы", "Блог", "Контакты"]  # Ожидаемые тексты ссылок
+
+@pytest.fixture(scope="module")
+def browser():
+    # Инициализация драйвера (например, Chrome)
+    driver = webdriver.Chrome()
+    driver.maximize_window()
+    yield driver
+    driver.quit()
+
+def test_footer_exists(browser):
+    """Проверяет, что футер присутствует на главной странице."""
+    browser.get(BASE_URL)
+    footer = WebDriverWait(browser, 10).until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, FOOTER_SELECTOR))
+    )
+    assert footer.is_displayed(), "Футер не отображается на странице."
+
+def test_footer_links_present(browser):
+    """Проверяет наличие ожидаемых ссылок в футере."""
+    browser.get(BASE_URL)
+    footer = WebDriverWait(browser, 10).until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, FOOTER_SELECTOR))
+    )
+
+    # Находим все ссылки (теги <a>) внутри футера
+    footer_links = footer.find_elements(By.TAG_NAME, "a")
+    link_texts = [link.text for link in footer_links if link.text]
+
+    # Проверяем, что хотя бы одна из ожидаемых ссылок найдена
+    found_links = [text for text in link_texts if text in EXPECTED_FOOTER_LINKS]
+    assert len(found_links) > 0, f"Ожидаемые ссылки в футере не найдены. Найдены: {link_texts}"
+
+# Пример функции для проверки на нескольких страницах
+# @pytest.mark.parametrize("url", ["https://only.digital/", "https://only.digital/services", "https://only.digital/cases"])
+# def test_footer_on_multiple_pages(browser, url):
+#     browser.get(url)
+#     footer = WebDriverWait(browser, 10).until(EC.presence_of_element_located((By.CSS_SELECTOR, FOOTER_SELECTOR)))
+#     assert footer.is_displayed(), f"Футер не отображается на странице {url}"
